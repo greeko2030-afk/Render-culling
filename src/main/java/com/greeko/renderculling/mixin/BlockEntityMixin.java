@@ -2,7 +2,9 @@ package com.greeko.renderculling.mixin;
 
 import com.greeko.renderculling.util.FrustumHolder;
 import com.greeko.renderculling.util.OcclusionCuller;
+import net.minecraft.block.entity.BannerBlockEntity;
 import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.PistonBlockEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
@@ -28,6 +30,11 @@ public class BlockEntityMixin {
         if (renderer == null || renderer.rendersOutsideBoundingBox(blockEntity)) return;
 
         Box box = new Box(blockEntity.getPos()).expand(0.5); // double chests, signs, etc.
+        if (blockEntity instanceof BannerBlockEntity) {
+            box = box.stretch(0, 1, 0); // standing banners are about two blocks tall
+        } else if (blockEntity instanceof PistonBlockEntity) {
+            box = box.expand(0.5); // the moving block is drawn up to a block away
+        }
         if (!FrustumHolder.isVisible(box) || OcclusionCuller.isHidden(blockEntity, box)) {
             ci.cancel();
         }
