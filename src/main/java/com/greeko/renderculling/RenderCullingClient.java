@@ -12,5 +12,6 @@ public class RenderCullingClient implements ClientModInitializer {
     public void onInitializeClient() {
         LOGGER.info("Greeko Render Culling initialized for Minecraft 1.21!");
         LOGGER.info("Occlusion culling enabled for entities and block entities.");
+        LOGGER.info("Directional face culling enabled for chunk terrain.");
     }
 }
