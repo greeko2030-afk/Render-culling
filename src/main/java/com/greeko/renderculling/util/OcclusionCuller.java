@@ -16,7 +16,7 @@ public final class OcclusionCuller {
     private static final double MAX_DISTANCE = 96.0;
     private static final long CACHE_NANOS = 50_000_000L; // 50 ms
 
-    private record Result(boolean hidden, long time) {}
+    private record Result(boolean hidden, long time, Vec3d camera) {}
 
     private static final Map<Object, Result> CACHE = new WeakHashMap<>();
 
@@ -24,12 +24,15 @@ public final class OcclusionCuller {
 
     public static boolean isHidden(Object key, Box box) {
         long now = System.nanoTime();
+        Vec3d camera = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
         Result cached = CACHE.get(key);
-        if (cached != null && now - cached.time < CACHE_NANOS) {
+        // A moved camera (fast flight, perspective switch) makes the old answer useless.
+        if (cached != null && now - cached.time < CACHE_NANOS
+                && cached.camera.squaredDistanceTo(camera) < 0.25 * 0.25) {
             return cached.hidden;
         }
         boolean hidden = compute(box);
-        CACHE.put(key, new Result(hidden, now));
+        CACHE.put(key, new Result(hidden, now, camera));
         return hidden;
     }
 
@@ -55,6 +58,14 @@ public final class OcclusionCuller {
                     (i & 2) == 0 ? box.minY : box.maxY,
                     (i & 4) == 0 ? box.minZ : box.maxZ);
             if (canSee(world, camera, corner, pos)) return false;
+        }
+        // Face centres catch narrow gaps that only show the middle of one side.
+        for (int i = 0; i < 6; i++) {
+            Vec3d face = new Vec3d(
+                    i == 0 ? box.minX : i == 1 ? box.maxX : center.x,
+                    i == 2 ? box.minY : i == 3 ? box.maxY : center.y,
+                    i == 4 ? box.minZ : i == 5 ? box.maxZ : center.z);
+            if (canSee(world, camera, face, pos)) return false;
         }
         return true;
     }
